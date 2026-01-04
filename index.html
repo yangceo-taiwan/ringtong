@@ -2,616 +2,547 @@
 <html lang="zh-TW">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Ringtone Studio & Guide</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>資產霸主：易丞編年史 (Legacy Edition)</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
     <style>
-        body { font-family: 'Noto Sans TC', sans-serif; }
-        
-        /* Custom Range Slider Styling */
-        input[type=range] {
-            -webkit-appearance: none;
-            width: 100%;
-            background: transparent;
-        }
-        input[type=range]::-webkit-slider-thumb {
-            -webkit-appearance: none;
-            height: 20px;
-            width: 20px;
-            border-radius: 50%;
-            background: #d97706;
-            cursor: pointer;
-            margin-top: -8px;
-            box-shadow: 0 2px 6px rgba(0,0,0,0.2);
-        }
-        input[type=range]::-webkit-slider-runnable-track {
-            width: 100%;
-            height: 4px;
-            cursor: pointer;
-            background: #e5e7eb;
-            border-radius: 2px;
-        }
-        
-        /* Chart Container Strict Styling */
-        .chart-container {
-            position: relative;
-            width: 100%;
-            max-width: 800px;
-            margin-left: auto;
-            margin-right: auto;
-            height: 300px;
-            max-height: 400px;
-        }
-        @media (max-width: 640px) {
-            .chart-container {
-                height: 200px;
-            }
+        :root {
+            --glass-bg: rgba(255, 255, 255, 0.75);
+            --glass-border: rgba(255, 255, 255, 0.5);
+            --blur: blur(20px);
         }
 
-        /* Glassmorphism utility */
-        .glass {
-            background: rgba(255, 255, 255, 0.7);
-            backdrop-filter: blur(10px);
-            border: 1px solid rgba(255, 255, 255, 0.5);
+        body {
+            font-family: 'Inter', 'Noto Sans TC', sans-serif;
+            background-color: #F5F5F7;
+            color: #1D1D1F;
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(59, 130, 246, 0.15) 0px, transparent 50%), 
+                radial-gradient(at 100% 100%, rgba(16, 185, 129, 0.15) 0px, transparent 50%);
+            background-attachment: fixed;
+            -webkit-tap-highlight-color: transparent;
         }
+
+        /* Glassmorphism */
+        .glass-panel {
+            background: var(--glass-bg);
+            backdrop-filter: var(--blur);
+            -webkit-backdrop-filter: var(--blur);
+            border: 1px solid var(--glass-border);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.04);
+        }
+
+        /* Interactive Cards */
+        .interactive-card {
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+            cursor: pointer;
+        }
+        .interactive-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 24px rgba(0, 0, 0, 0.06);
+            background: rgba(255, 255, 255, 0.95);
+        }
+        .interactive-card:active { transform: scale(0.98); }
+
+        /* Animations */
+        @keyframes slideUp {
+            from { transform: translateY(20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .animate-slide-up { animation: slideUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 10px; }
+        
+        .safe-area-bottom { padding-bottom: env(safe-area-inset-bottom); }
     </style>
 </head>
-<body class="bg-[#f5f5f4] text-stone-800 min-h-screen selection:bg-amber-200">
 
-    <!-- Navbar -->
-    <nav class="sticky top-0 z-50 glass shadow-sm">
-        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex justify-between items-center h-16">
-                <div class="flex items-center gap-2">
-                    <span class="text-2xl text-amber-600">♫</span>
-                    <h1 class="font-bold text-xl tracking-wide text-stone-700">Ringtone Studio</h1>
+<body class="min-h-screen flex flex-col overflow-hidden">
+    <div id="app" class="flex-grow flex flex-col h-screen">
+        
+        <header class="glass-panel z-50 h-16 flex-shrink-0 flex items-center justify-between px-6">
+            <div class="flex items-center space-x-3">
+                <div class="w-9 h-9 bg-slate-900 rounded-lg flex items-center justify-center text-white shadow-md">
+                    <span class="text-lg">🏰</span>
                 </div>
-                <div class="hidden md:flex space-x-8 text-sm font-medium text-stone-500">
-                    <a href="#import" class="hover:text-amber-600 transition">匯入來源</a>
-                    <a href="#editor" class="hover:text-amber-600 transition">波形編輯</a>
-                    <a href="#guide" class="hover:text-amber-600 transition">安裝教學</a>
-                </div>
-            </div>
-        </div>
-    </nav>
-
-    <!-- Main Content -->
-    <main class="max-w-5xl mx-auto px-4 py-8 space-y-12">
-
-        <!-- Introduction Section -->
-        <section class="text-center space-y-4 max-w-2xl mx-auto">
-            <h2 class="text-3xl md:text-4xl font-bold text-stone-800">打造專屬您的手機鈴聲</h2>
-            <p class="text-stone-600 leading-relaxed">
-                本工具為您提供即時音訊分析與剪輯功能。無論是 iOS 或 Android，透過可視化的音波數據分析，您可以精準截取歌曲的高潮片段，並生成高品質的音訊檔案。
-                <br><span class="text-xs text-stone-400">支援 MP3, WAV, OGG 等常見格式 • 本地端運算保障隱私</span>
-            </p>
-        </section>
-
-        <!-- Step 1: Import Source (Data Ingestion) -->
-        <section id="import" class="bg-white rounded-2xl shadow-lg p-6 md:p-8 border border-stone-100">
-            <div class="mb-6 border-b border-stone-100 pb-4">
-                <h3 class="text-xl font-bold text-stone-700 flex items-center gap-2">
-                    <span class="bg-stone-100 text-stone-600 w-8 h-8 rounded-full flex items-center justify-center text-sm">1</span>
-                    音訊來源輸入
-                </h3>
-                <p class="text-sm text-stone-500 mt-2">
-                    選擇您的音訊來源。系統將會把音訊解碼為數據緩衝區(Audio Buffer)以進行視覺化分析。
-                </p>
-            </div>
-
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
-                <!-- Option A: File Upload -->
-                <div class="space-y-4">
-                    <label class="block font-medium text-stone-700">上傳本地檔案</label>
-                    <div class="relative group">
-                        <input type="file" id="fileInput" accept="audio/*" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10">
-                        <div class="border-2 border-dashed border-stone-300 rounded-xl p-8 text-center group-hover:border-amber-400 group-hover:bg-amber-50 transition-colors">
-                            <div class="text-4xl mb-2">📂</div>
-                            <p class="text-sm font-medium text-stone-600">點擊或拖曳檔案至此</p>
-                            <p class="text-xs text-stone-400 mt-1">支援 MP3, M4A, WAV</p>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Option B: YT Simulator -->
-                <div class="space-y-4">
-                    <label class="block font-medium text-stone-700">YouTube 連結 (模擬)</label>
-                    <div class="flex gap-2">
-                        <input type="text" id="ytInput" placeholder="貼上 YouTube 網址..." class="flex-1 border border-stone-300 rounded-lg px-4 py-2 text-sm focus:ring-2 focus:ring-amber-500 outline-none">
-                        <button id="ytBtn" class="bg-stone-800 text-white px-4 py-2 rounded-lg text-sm hover:bg-stone-700 transition">載入</button>
-                    </div>
-                    <div class="bg-amber-50 border border-amber-100 rounded-lg p-3 text-xs text-amber-800 leading-snug">
-                        <strong>注意：</strong> 由於瀏覽器安全限制 (CORS)，網頁版無法直接下載 YouTube 音訊。
-                        <br>輸入連結後，系統將載入一段<strong>高品質示範音軌</strong>供您體驗編輯功能，或請先使用外部工具下載後再上傳。
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- Step 2: Visualization & Editing (Data Analysis) -->
-        <section id="editor" class="bg-white rounded-2xl shadow-lg p-6 md:p-8 border border-stone-100 transition-opacity duration-500 opacity-50 pointer-events-none" aria-disabled="true">
-            <div class="flex justify-between items-start mb-6">
                 <div>
-                    <h3 class="text-xl font-bold text-stone-700 flex items-center gap-2">
-                        <span class="bg-stone-100 text-stone-600 w-8 h-8 rounded-full flex items-center justify-center text-sm">2</span>
-                        波形分析與剪輯
-                    </h3>
-                    <p class="text-sm text-stone-500 mt-1">拖曳滑桿選擇精華片段。圖表顯示音訊振幅隨時間的變化。</p>
-                </div>
-                <div id="fileInfo" class="text-right hidden md:block">
-                    <span class="block text-xs font-bold text-stone-400 uppercase tracking-wider">檔案資訊</span>
-                    <span id="fileNameDisplay" class="text-sm font-medium text-stone-700 truncate max-w-[200px] block">尚未載入</span>
+                    <h1 class="text-sm font-bold tracking-tight text-slate-800">ASSET SOVEREIGN</h1>
+                    <div class="text-[10px] font-bold text-blue-600 uppercase tracking-widest">Yi Cheng Chronicles</div>
                 </div>
             </div>
 
-            <!-- Dashboard Grid -->
-            <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
-                
-                <!-- Main Visualization Area -->
-                <div class="lg:col-span-3 space-y-6">
-                    <!-- Chart Container -->
-                    <div class="bg-stone-50 rounded-xl p-4 border border-stone-200">
-                        <div class="chart-container">
-                            <canvas id="waveformChart"></canvas>
+            <div class="flex items-center space-x-4">
+                <div class="hidden sm:flex flex-col items-end">
+                    <span class="text-[10px] font-bold text-slate-400 uppercase">PLAYER LEVEL</span>
+                    <span class="text-sm font-bold text-slate-800">Lv.{{ playerLevel }} <span class="text-blue-600">{{ playerTitle }}</span></span>
+                </div>
+                <div class="relative w-10 h-10 flex items-center justify-center">
+                    <svg class="w-full h-full transform -rotate-90">
+                        <circle cx="20" cy="20" r="18" stroke="#e2e8f0" stroke-width="3" fill="none"/>
+                        <circle cx="20" cy="20" r="18" stroke="#3b82f6" stroke-width="3" fill="none"
+                                :stroke-dasharray="circumference" :stroke-dashoffset="dashOffset" stroke-linecap="round" 
+                                class="transition-all duration-1000 ease-out"/>
+                    </svg>
+                    <span class="absolute text-[10px] font-bold text-slate-700">{{ completionRate }}%</span>
+                </div>
+            </div>
+        </header>
+
+        <main class="flex-grow overflow-y-auto p-4 sm:p-8 space-y-8 safe-area-bottom pb-28">
+            
+            <div v-if="currentTab === 'dashboard'" class="animate-slide-up space-y-6">
+                <div class="glass-panel p-6 rounded-3xl relative overflow-hidden group">
+                    <div class="relative z-10">
+                        <h2 class="text-2xl font-bold text-slate-800 mb-2">指揮官，早安。</h2>
+                        <p class="text-slate-500 mb-4 text-sm">距離 2030 財富自由還有 <span class="font-mono font-bold text-blue-600">{{ daysLeft }}</span> 天。</p>
+                        
+                        <button v-if="!dailyCheckedIn" @click="dailyCheckIn" class="bg-slate-900 hover:bg-slate-800 text-white px-5 py-2 rounded-full text-sm font-bold shadow-lg transition-transform active:scale-95 flex items-center gap-2">
+                            <span>✨ 領取每日戰略 Buff</span>
+                        </button>
+                        <div v-else class="inline-flex items-center gap-2 bg-emerald-100 text-emerald-700 px-4 py-2 rounded-full text-xs font-bold">
+                            <span>✅ 今日 Buff：{{ activeBuff }} (智力 +5%)</span>
+                        </div>
+                    </div>
+                    <div class="absolute right-0 top-0 h-full w-1/3 bg-gradient-to-l from-blue-100/50 to-transparent pointer-events-none"></div>
+                </div>
+
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="glass-panel p-4 rounded-2xl flex flex-col justify-center items-center text-center interactive-card">
+                        <div class="text-2xl mb-1">💰</div>
+                        <div class="text-[10px] uppercase font-bold text-slate-400">營收目標</div>
+                        <div class="text-lg font-bold text-slate-800">4,500 萬</div>
+                    </div>
+                    <div class="glass-panel p-4 rounded-2xl flex flex-col justify-center items-center text-center interactive-card">
+                        <div class="text-2xl mb-1">📈</div>
+                        <div class="text-[10px] uppercase font-bold text-slate-400">被動收入</div>
+                        <div class="text-lg font-bold text-emerald-600">> 30 萬</div>
+                    </div>
+                    <div class="glass-panel p-4 rounded-2xl flex flex-col justify-center items-center text-center interactive-card">
+                        <div class="text-2xl mb-1">🏗️</div>
+                        <div class="text-[10px] uppercase font-bold text-slate-400">關鍵資產</div>
+                        <div class="text-lg font-bold text-blue-600">2 棟</div>
+                    </div>
+                    <div class="glass-panel p-4 rounded-2xl flex flex-col justify-center items-center text-center interactive-card" @click="currentTab = 'skills'">
+                        <div class="text-2xl mb-1">⚡</div>
+                        <div class="text-[10px] uppercase font-bold text-slate-400">外掛技能</div>
+                        <div class="text-lg font-bold text-purple-600">{{ prompts.length }} 個</div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="glass-panel p-6 rounded-3xl">
+                        <h3 class="text-sm font-bold text-slate-800 mb-4 flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-amber-500"></span> 資產成長預測
+                        </h3>
+                        <div class="h-64 w-full">
+                            <canvas id="revenueChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="glass-panel p-6 rounded-3xl">
+                        <h3 class="text-sm font-bold text-slate-800 mb-4 flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-emerald-500"></span> 現金流護城河
+                        </h3>
+                        <div class="h-64 w-full">
+                            <canvas id="cashflowChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div v-if="currentTab === 'timeline'" class="animate-slide-up space-y-6">
+                <div class="flex overflow-x-auto pb-2 space-x-2 scrollbar-hide">
+                    <button v-for="year in years" :key="year" @click="selectedYear = year"
+                        :class="['px-6 py-2 rounded-full text-sm font-bold transition-all whitespace-nowrap shadow-sm', 
+                        selectedYear === year ? 'bg-slate-900 text-white' : 'bg-white text-slate-500 hover:bg-slate-100']">
+                        {{ year }}
+                    </button>
+                </div>
+
+                <div class="glass-panel p-6 sm:p-8 rounded-3xl min-h-[500px]">
+                    <div class="flex justify-between items-start mb-6 pb-6 border-b border-slate-200/60">
+                        <div>
+                            <h2 class="text-2xl font-bold text-slate-800">{{ gameData[selectedYear].title }}</h2>
+                            <p class="text-sm text-slate-500 mt-1">"{{ gameData[selectedYear].theme }}"</p>
+                        </div>
+                        <div class="text-right">
+                            <span class="text-3xl font-bold text-blue-600">{{ calculateYearProgress(selectedYear) }}%</span>
+                            <div class="text-[10px] text-slate-400 uppercase font-bold">完成度</div>
                         </div>
                     </div>
 
-                    <!-- Controls -->
-                    <div class="bg-stone-100 rounded-xl p-4 flex flex-wrap items-center justify-between gap-4">
-                        <div class="flex gap-3">
-                            <button id="playBtn" class="bg-amber-600 hover:bg-amber-700 text-white w-12 h-12 rounded-full flex items-center justify-center shadow-md transition-transform hover:scale-105">
-                                <span class="text-xl">▶</span>
-                            </button>
-                            <button id="stopBtn" class="bg-white hover:bg-stone-200 text-stone-600 w-12 h-12 rounded-full flex items-center justify-center shadow-sm border border-stone-200 transition">
-                                <span class="text-xl">■</span>
-                            </button>
+                    <div class="space-y-3">
+                        <div v-for="(task, idx) in gameData[selectedYear].tasks" :key="idx" 
+                             @click="toggleTask(selectedYear, idx)"
+                             :class="['group flex items-center p-4 rounded-2xl border transition-all cursor-pointer', 
+                             task.completed ? 'bg-slate-50 border-transparent opacity-60' : 'bg-white border-white shadow-sm hover:border-blue-300 hover:shadow-md']">
+                            
+                            <div :class="['w-6 h-6 rounded-full border-2 flex items-center justify-center mr-4 transition-colors', 
+                                task.completed ? 'bg-green-500 border-green-500' : 'border-slate-300 group-hover:border-blue-400']">
+                                <span v-if="task.completed" class="text-white text-xs font-bold">✓</span>
+                            </div>
+
+                            <div class="flex-grow">
+                                <div class="flex justify-between items-center mb-1">
+                                    <span class="text-xs font-bold text-slate-400">{{ task.month }}</span>
+                                    <span :class="['text-[10px] px-2 py-0.5 rounded font-bold', getTagStyle(task.type)]">{{ task.tag }}</span>
+                                </div>
+                                <h4 :class="['text-sm sm:text-base font-bold transition-all', task.completed ? 'text-slate-400 line-through' : 'text-slate-800']">
+                                    {{ task.work }}
+                                </h4>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div v-if="currentTab === 'skills'" class="animate-slide-up space-y-6">
+                <div class="flex items-center justify-between px-2">
+                    <h2 class="text-xl font-bold text-slate-800">技能星圖 (Skill Constellation)</h2>
+                    <span class="text-xs font-bold bg-slate-200 text-slate-600 px-3 py-1 rounded-full">已解鎖 {{ prompts.length }} 個外掛</span>
+                </div>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-2">
+                    <div class="glass-panel p-4 rounded-2xl flex items-center gap-4">
+                        <div class="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center text-xl">🧠</div>
+                        <div class="flex-grow">
+                            <div class="flex justify-between text-xs font-bold mb-1">
+                                <span>認知引擎等級</span>
+                                <span class="text-blue-600">Lv.{{ playerLevel }}</span>
+                            </div>
+                            <div class="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden">
+                                <div class="bg-blue-500 h-full transition-all duration-1000" :style="{ width: completionRate + '%' }"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="glass-panel p-4 rounded-2xl flex items-center gap-4">
+                        <div class="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center text-xl">🔮</div>
+                        <div class="flex-grow">
+                            <div class="flex justify-between text-xs font-bold mb-1">
+                                <span>數位神諭等級</span>
+                                <span class="text-purple-600">Lv.{{ playerLevel }}</span>
+                            </div>
+                            <div class="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden">
+                                <div class="bg-purple-500 h-full transition-all duration-1000" :style="{ width: (completionRate * 0.8) + '%' }"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="px-2 text-sm text-slate-500 font-bold uppercase tracking-wider">Nexus 戰術指令庫 (點擊卡片複製)</div>
+
+                <div class="grid grid-cols-1 gap-4 pb-4">
+                    <div v-for="prompt in prompts" :key="prompt.id" 
+                         @click="copyPrompt(prompt.text)"
+                         class="glass-panel p-5 rounded-2xl border-l-4 interactive-card group relative overflow-hidden"
+                         :class="prompt.color">
+                        
+                        <div class="flex justify-between items-start mb-2 relative z-10">
+                            <div class="flex items-center gap-3">
+                                <span class="text-2xl">{{ prompt.icon }}</span>
+                                <div>
+                                    <h4 class="font-bold text-slate-800">{{ prompt.title }}</h4>
+                                    <p class="text-xs text-slate-500">{{ prompt.desc }}</p>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-1 text-[10px] bg-slate-100 text-slate-600 font-bold px-2 py-1 rounded">
+                                <span>COPY</span>
+                            </div>
                         </div>
                         
-                        <!-- Time Sliders -->
-                        <div class="flex-1 min-w-[200px] space-y-4">
-                            <div class="relative pt-1">
-                                <div class="flex justify-between text-xs text-stone-500 font-mono mb-1">
-                                    <span>開始: <span id="startTimeDisplay">0.0s</span></span>
-                                    <span>結束: <span id="endTimeDisplay">0.0s</span></span>
-                                </div>
-                                <input type="range" id="startSlider" min="0" max="100" value="0" step="0.1">
-                                <input type="range" id="endSlider" min="0" max="100" value="100" step="0.1" class="mt-2">
-                            </div>
+                        <div class="bg-slate-50/80 rounded-lg p-3 text-xs text-slate-500 font-mono border border-slate-100 mt-2 truncate group-hover:whitespace-normal group-hover:text-slate-700 transition-all relative z-10">
+                            <span class="font-bold text-slate-400 select-none mr-2">>_</span>
+                            {{ prompt.text }}
                         </div>
                     </div>
                 </div>
+            </div>
 
-                <!-- Stats Panel -->
-                <div class="lg:col-span-1 space-y-4">
-                    <div class="bg-amber-50 rounded-xl p-4 border border-amber-100">
-                        <h4 class="text-xs font-bold text-amber-800 uppercase mb-2">選取範圍數據</h4>
-                        <div class="space-y-3">
-                            <div>
-                                <span class="text-xs text-amber-600 block">總長度 (Duration)</span>
-                                <span id="totalDuration" class="text-lg font-mono font-bold text-stone-700">0.00s</span>
-                            </div>
-                            <div>
-                                <span class="text-xs text-amber-600 block">剪輯長度 (Selection)</span>
-                                <span id="selectionDuration" class="text-2xl font-mono font-bold text-amber-600">0.00s</span>
-                            </div>
-                            <div class="pt-2 border-t border-amber-200">
-                                <span class="text-xs text-amber-800 block mb-1">鈴聲建議:</span>
-                                <div id="adviceBadge" class="inline-flex items-center px-2 py-1 rounded text-xs font-medium bg-green-100 text-green-700">
-                                    ✓ 長度適中
-                                </div>
-                            </div>
-                        </div>
+            <div v-if="currentTab === 'settings'" class="animate-slide-up space-y-6">
+                <div class="glass-panel p-6 rounded-3xl">
+                    <h2 class="text-xl font-bold text-slate-800 mb-4">數據管理中心</h2>
+                    <p class="text-sm text-slate-500 mb-6">您的進度保存在瀏覽器中。請定期備份。</p>
+                    
+                    <div class="flex flex-col gap-3">
+                        <button @click="exportData" class="w-full bg-white border border-slate-200 text-slate-700 font-bold py-3 rounded-xl hover:bg-slate-50 transition-colors flex justify-center items-center gap-2">
+                            📥 匯出存檔 (JSON)
+                        </button>
+                        <button @click="triggerImport" class="w-full bg-white border border-slate-200 text-slate-700 font-bold py-3 rounded-xl hover:bg-slate-50 transition-colors flex justify-center items-center gap-2">
+                            📤 匯入存檔
+                        </button>
+                        <input type="file" ref="fileInput" class="hidden" @change="importData" accept=".json">
+                        
+                        <button @click="hardReset" class="mt-4 text-red-500 text-xs font-bold hover:text-red-600 text-center">
+                            ⚠ 重置所有進度 (Hard Reset)
+                        </button>
                     </div>
-
-                    <button id="downloadBtn" class="w-full bg-stone-800 hover:bg-stone-900 text-white py-4 rounded-xl font-bold shadow-lg transition-all hover:-translate-y-1 flex items-center justify-center gap-2">
-                        <span>下載鈴聲 (WAV)</span>
-                        <span class="text-lg">↓</span>
-                    </button>
-                    <p class="text-xs text-center text-stone-400">WAV 為通用無損格式<br>Android 可直接使用</p>
                 </div>
             </div>
-        </section>
 
-        <!-- Step 3: Installation Guide (Textual Content) -->
-        <section id="guide" class="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div class="bg-white p-6 rounded-2xl shadow-sm border border-stone-100">
-                <div class="flex items-center gap-3 mb-4">
-                    <span class="text-2xl">🤖</span>
-                    <h3 class="font-bold text-stone-800">Android 設定教學</h3>
-                </div>
-                <ul class="space-y-3 text-sm text-stone-600 list-disc list-inside">
-                    <li>下載生成的 <code>.wav</code> 檔案至手機。</li>
-                    <li>開啟「設定」 > 「音效與震動」。</li>
-                    <li>點選「電話鈴聲」 > 「我的鈴聲」或「+」。</li>
-                    <li>從檔案管理器中選擇剛剛下載的檔案即可。</li>
-                </ul>
-            </div>
+        </main>
 
-            <div class="bg-white p-6 rounded-2xl shadow-sm border border-stone-100">
-                <div class="flex items-center gap-3 mb-4">
-                    <span class="text-2xl">🍎</span>
-                    <h3 class="font-bold text-stone-800">iPhone (iOS) 設定教學</h3>
-                </div>
-                <ul class="space-y-3 text-sm text-stone-600 list-disc list-inside">
-                    <li>iOS 系統較封閉，無法直接將下載檔案設為鈴聲。</li>
-                    <li><strong>方法一 (電腦):</strong> 將下載的檔案匯入 iTunes/Music，轉檔為 AAC (.m4a)，改副檔名為 <code>.m4r</code>，再同步至手機。</li>
-                    <li><strong>方法二 (手機):</strong> 下載檔案後，使用免費 App <strong>"GarageBand"</strong> 開啟，匯出為「鈴聲」即可直接設定。</li>
-                </ul>
-            </div>
-        </section>
+        <nav class="glass-panel h-24 z-50 flex justify-around items-center px-2 sm:px-6 safe-area-bottom shadow-2xl flex-shrink-0">
+            <button v-for="tab in tabs" :key="tab.id" @click="currentTab = tab.id"
+                class="flex flex-col items-center justify-center w-16 h-16 rounded-2xl transition-all duration-300 pb-2"
+                :class="currentTab === tab.id ? 'text-blue-600 scale-110' : 'text-slate-400 hover:text-slate-600'">
+                <span class="text-2xl mb-1">{{ tab.icon }}</span>
+                <span class="text-[10px] font-bold">{{ tab.name }}</span>
+            </button>
+        </nav>
 
-    </main>
-
-    <footer class="bg-stone-800 text-stone-400 py-8 mt-12">
-        <div class="max-w-5xl mx-auto px-4 text-center text-sm">
-            <p>&copy; 2025 Web Ringtone Studio. All operations are performed locally in your browser.</p>
+        <div class="fixed bottom-28 right-4 z-40">
+            <button @click="askNexus" class="w-14 h-14 bg-slate-900 rounded-full text-white shadow-xl flex items-center justify-center text-2xl hover:scale-110 transition-transform hover:bg-blue-600">
+                🤖
+            </button>
         </div>
-    </footer>
 
-    <!-- Application Logic -->
+    </div>
+
     <script>
-        // State Management
-        const state = {
-            audioContext: null,
-            audioBuffer: null,
-            sourceNode: null,
-            isPlaying: false,
-            startTime: 0,
-            endTime: 0,
-            duration: 0,
-            chart: null
-        };
+        const { createApp, ref, computed, onMounted, nextTick, watch } = Vue;
 
-        // DOM Elements
-        const els = {
-            fileInput: document.getElementById('fileInput'),
-            ytInput: document.getElementById('ytInput'),
-            ytBtn: document.getElementById('ytBtn'),
-            editor: document.getElementById('editor'),
-            fileName: document.getElementById('fileNameDisplay'),
-            playBtn: document.getElementById('playBtn'),
-            stopBtn: document.getElementById('stopBtn'),
-            startSlider: document.getElementById('startSlider'),
-            endSlider: document.getElementById('endSlider'),
-            startTimeDisplay: document.getElementById('startTimeDisplay'),
-            endTimeDisplay: document.getElementById('endTimeDisplay'),
-            totalDuration: document.getElementById('totalDuration'),
-            selectionDuration: document.getElementById('selectionDuration'),
-            adviceBadge: document.getElementById('adviceBadge'),
-            downloadBtn: document.getElementById('downloadBtn'),
-            chartCanvas: document.getElementById('waveformChart')
-        };
+        createApp({
+            setup() {
+                // --- STATE ---
+                const currentTab = ref('dashboard');
+                const selectedYear = ref(2026);
+                const dailyCheckedIn = ref(false);
+                const activeBuff = ref("");
+                const fileInput = ref(null);
 
-        // Initialize Audio Context
-        function initAudio() {
-            if (!state.audioContext) {
-                state.audioContext = new (window.AudioContext || window.webkitAudioContext)();
-            }
-        }
+                // --- DATA ---
+                const years = [2026, 2027, 2028, 2029, 2030];
+                const tabs = [
+                    { id: 'dashboard', name: '戰情', icon: '📊' },
+                    { id: 'timeline', name: '戰役', icon: '🗺️' },
+                    { id: 'skills', name: '技能', icon: '⚡' },
+                    { id: 'settings', name: '數據', icon: '💾' }
+                ];
 
-        // File Input Handler
-        els.fileInput.addEventListener('change', async (e) => {
-            const file = e.target.files[0];
-            if (!file) return;
-            els.fileName.textContent = file.name;
-            await loadAudioFile(file);
-        });
-
-        // YT Button Handler (Simulation)
-        els.ytBtn.addEventListener('click', async () => {
-            const url = els.ytInput.value;
-            if (!url) {
-                alert("請輸入 YouTube 網址 (範例)");
-                return;
-            }
-            // Simulation Logic
-            els.fileName.textContent = "Demo_Track_Simulated.mp3";
-            els.ytInput.value = "正在載入示範音軌...";
-            
-            // Create a simple oscillator based buffer for demo purposes since we can't fetch real YT
-            // Or better, fetch a small base64 demo sound embedded in code to show it works
-            initAudio();
-            
-            // Generate a synthetic buffer for demo (10 seconds)
-            const demoRate = 44100;
-            const demoLen = 10 * demoRate;
-            const demoBuffer = state.audioContext.createBuffer(2, demoLen, demoRate);
-            for (let channel = 0; channel < 2; channel++) {
-                const nowBuff = demoBuffer.getChannelData(channel);
-                for (let i = 0; i < demoLen; i++) {
-                    // Simple sine wave sweep
-                    nowBuff[i] = Math.sin(i * 0.01 + (i/demoLen)*100) * 0.5 * (1 - i/demoLen);
-                }
-            }
-            
-            processAudioBuffer(demoBuffer);
-            alert("已載入示範音軌。由於瀏覽器限制，無法直接從 YouTube 下載，請使用本地檔案以獲得最佳體驗。");
-        });
-
-        async function loadAudioFile(file) {
-            initAudio();
-            try {
-                const arrayBuffer = await file.arrayBuffer();
-                state.audioContext.decodeAudioData(arrayBuffer, (decodedBuffer) => {
-                    processAudioBuffer(decodedBuffer);
-                }, (e) => {
-                    alert("音訊解碼失敗，請確認檔案格式。");
-                    console.error(e);
-                });
-            } catch (err) {
-                console.error(err);
-                alert("讀取檔案時發生錯誤");
-            }
-        }
-
-        // Core Logic: Process Buffer & Update UI
-        function processAudioBuffer(buffer) {
-            state.audioBuffer = buffer;
-            state.duration = buffer.duration;
-            state.startTime = 0;
-            state.endTime = buffer.duration;
-
-            // Enable Editor
-            els.editor.classList.remove('opacity-50', 'pointer-events-none');
-            els.editor.setAttribute('aria-disabled', 'false');
-
-            // Update Stats
-            els.totalDuration.textContent = formatTime(state.duration);
-            updateSelectionStats();
-
-            // Setup Sliders
-            els.startSlider.max = state.duration;
-            els.endSlider.max = state.duration;
-            els.endSlider.value = state.duration;
-            els.startSlider.value = 0;
-
-            // Visualize
-            drawWaveform(buffer);
-        }
-
-        // Chart.js Waveform Visualization
-        function drawWaveform(buffer) {
-            const rawData = buffer.getChannelData(0); // Use left channel
-            const samples = 500; // Number of data points for chart
-            const blockSize = Math.floor(rawData.length / samples);
-            const dataPoints = [];
-            const labels = [];
-
-            // Downsample audio data
-            for (let i = 0; i < samples; i++) {
-                let sum = 0;
-                for (let j = 0; j < blockSize; j++) {
-                    sum += Math.abs(rawData[i * blockSize + j]);
-                }
-                dataPoints.push(sum / blockSize);
-                labels.push(formatTime((i / samples) * buffer.duration));
-            }
-
-            if (state.chart) state.chart.destroy();
-
-            state.chart = new Chart(els.chartCanvas, {
-                type: 'line',
-                data: {
-                    labels: labels,
-                    datasets: [{
-                        label: 'Amplitude',
-                        data: dataPoints,
-                        borderColor: '#d97706', // Amber 600
-                        backgroundColor: 'rgba(251, 191, 36, 0.2)', // Amber 200 with opacity
-                        borderWidth: 1.5,
-                        pointRadius: 0,
-                        fill: true,
-                        tension: 0.2
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: {
-                        legend: { display: false },
-                        tooltip: { 
-                            intersect: false,
-                            callbacks: {
-                                label: (ctx) => `Vol: ${ctx.parsed.y.toFixed(3)}` 
-                            }
-                        }
+                // --- PROMPTS DATABASE (NEW) ---
+                const prompts = ref([
+                    {
+                        id: 'ocr',
+                        icon: '🔮',
+                        title: '數位神諭：OCR 視覺轉譯',
+                        desc: '將紙本法規轉為 Markdown (搭配 ChatGPT 上傳圖片)。',
+                        color: 'border-purple-500',
+                        text: '請扮演一位高階 OCR 轉譯專家。我將上傳一份台灣法規/合約的掃描圖檔。請執行以下任務：\n1. 識別圖片中的所有文字。\n2. 若遇到『表格』，請務必保留表格結構，轉為 Markdown Table。\n3. 修正因掃描造成的錯別字。\n4. 若有模糊不清的字，請標註 [模糊]，不要自行杜撰。'
                     },
-                    scales: {
-                        x: { display: false }, // Hide X axis for clean look
-                        y: { display: false, min: 0 }  // Hide Y axis
+                    {
+                        id: 'feynman',
+                        icon: '🧠',
+                        title: '認知引擎：費曼模擬器',
+                        desc: '模擬 12 歲小孩，強迫自己用白話文解釋法規。',
+                        color: 'border-blue-500',
+                        text: '你現在扮演一個好奇心旺盛、但在房地產領域完全是新手的 12 歲學生。我剛研讀了『(在此輸入法規名稱)』。我將嘗試解釋給你聽。\n任務：\n1. 如果我講了行話，請打斷我問：『那是像樂高積木嗎？』\n2. 不斷追問『為什麼』，直到我能用最簡單的比喻講清楚為止。'
                     },
-                    animation: {
-                        duration: 1000
+                    {
+                        id: 'first-principle',
+                        icon: '⚡',
+                        title: '思考模型：第一性原理',
+                        desc: '破解銀行法 72-2 或法規限制的本質分析。',
+                        color: 'border-amber-500',
+                        text: '我面臨『(在此輸入問題，如：銀行法72-2導致限貸)』的問題。請不要給我常規建議。我要你運用『第一性原理』：\n1. 解構：拆解此問題的物理與法律限制本質。\n2. 識別假設：哪些是業界的迷思？\n3. 重組：根據法律的『例外條款』(如危老條例豁免)，提供 3 個激進但合法的解決方案。'
+                    },
+                    {
+                        id: 'satir',
+                        icon: '🎭',
+                        title: '社交演算法：薩提爾溝通',
+                        desc: '向上管理與談判專用的心理劇本。',
+                        color: 'border-emerald-500',
+                        text: '我需要向一位『(指責型/超理智型)』的老闆報告一個專案延誤。請幫我撰寫一套符合薩提爾『一致性姿態』的劇本。包含：\n1. 看見事實（客觀數據）。\n2. 表達感受（我的擔憂）。\n3. 提出期待（具體解決方案）。語氣要堅定但柔和，不要討好或指責。'
                     }
-                }
-            });
-        }
+                ]);
 
-        // Slider Interaction
-        function updateSelectionStats() {
-            let start = parseFloat(els.startSlider.value);
-            let end = parseFloat(els.endSlider.value);
+                // --- GAME CONTENT ---
+                const gameData = ref({
+                    2026: {
+                        title: "奠基期", theme: "善用銀行資金，保留自有子彈",
+                        tasks: [
+                            { month: "1月", work: "年前大案衝刺、九份子建照取得", tag: "🧧過年", type: "work", completed: false },
+                            { month: "3月", work: "九份子土建融資送件 (關鍵)", tag: "💰融資", type: "money", completed: false },
+                            { month: "5月", work: "報名估價師考試、日照中心選址", tag: "📝報名", type: "exam", completed: false },
+                            { month: "6月", work: "九份子開工動土", tag: "🚜開工", type: "work", completed: false },
+                            { month: "8月", work: "參加估價師考試 (首戰)", tag: "📖閉關", type: "exam", completed: false },
+                            { month: "11月", work: "日照中心人員招募", tag: "👥HR", type: "work", completed: false }
+                        ]
+                    },
+                    2027: {
+                        title: "擴張期", theme: "日照金牛誕生，文賢路拆除動工",
+                        tasks: [
+                            { month: "1月", work: "日照中心試營運", tag: "🔥試營運", type: "work", completed: false },
+                            { month: "3月", work: "日照中心正式開幕", tag: "🎉剪綵", type: "money", completed: false },
+                            { month: "4月", work: "文賢路拆除工程", tag: "🏗️拆除", type: "work", completed: false },
+                            { month: "9月", work: "日照中心滿床率達 80%", tag: "💰現金流", type: "money", completed: false }
+                        ]
+                    },
+                    2028: {
+                        title: "飛躍期", theme: "入主九份子，品牌全面升級",
+                        tasks: [
+                            { month: "2月", work: "九份子總部 喬遷開幕", tag: "🎊大喜", type: "work", completed: false },
+                            { month: "3月", work: "啟動「家族傳承保單」業務", tag: "💼新業務", type: "money", completed: false },
+                            { month: "6月", work: "考取保險經紀人證照", tag: "📜拿牌", type: "exam", completed: false },
+                            { month: "12月", work: "文賢路 上樑封頂", tag: "🏗️封頂", type: "work", completed: false }
+                        ]
+                    },
+                    2029: {
+                        title: "榮耀期", theme: "專業拼圖完成，事務所籌備",
+                        tasks: [
+                            { month: "1月", work: "文賢路外觀拆架", tag: "👀地標", type: "work", completed: false },
+                            { month: "8月", work: "估價師考試 (終局之戰)", tag: "🏆奪牌", type: "exam", completed: false },
+                            { month: "11月", work: "籌備「易丞不動產估價師事務所」", tag: "🏢籌備", type: "work", completed: false }
+                        ]
+                    },
+                    2030: {
+                        title: "霸主期", theme: "入主傳世宅，啟動資本套利",
+                        tasks: [
+                            { month: "1月", work: "文賢路 正式入宅", tag: "🏠圓夢", type: "life", completed: false },
+                            { month: "3月", work: "執行資產增貸 (4000萬入帳)", tag: "💰大槓桿", type: "money", completed: false },
+                            { month: "12月", work: "35歲目標 全數達成", tag: "🏆巔峰", type: "life", completed: false }
+                        ]
+                    }
+                });
 
-            if (start >= end) {
-                // Prevent crossover
-                start = end - 0.1; 
-                els.startSlider.value = start;
+                // --- COMPUTED ---
+                const daysLeft = computed(() => {
+                    const target = new Date('2030-12-31');
+                    const now = new Date();
+                    return Math.floor((target - now) / (1000 * 60 * 60 * 24));
+                });
+
+                const completionRate = computed(() => {
+                    let total = 0, done = 0;
+                    Object.values(gameData.value).forEach(year => {
+                        year.tasks.forEach(t => {
+                            total++;
+                            if(t.completed) done++;
+                        });
+                    });
+                    return total === 0 ? 0 : Math.round((done / total) * 100);
+                });
+
+                const circumference = 2 * Math.PI * 18;
+                const dashOffset = computed(() => circumference - (completionRate.value / 100) * circumference);
+                const playerLevel = computed(() => Math.floor(completionRate.value / 10) + 1);
+                
+                const playerTitle = computed(() => {
+                    if(playerLevel.value < 3) return "新手建築師";
+                    if(playerLevel.value < 6) return "戰略專家";
+                    if(playerLevel.value < 9) return "資產大亨";
+                    return "資產霸主";
+                });
+
+                // --- METHODS ---
+                const getTagStyle = (type) => {
+                    const map = { 'work': 'bg-blue-100 text-blue-700', 'money': 'bg-amber-100 text-amber-700', 'exam': 'bg-purple-100 text-purple-700', 'life': 'bg-emerald-100 text-emerald-700' };
+                    return map[type] || 'bg-slate-100';
+                };
+
+                const toggleTask = (year, index) => {
+                    gameData.value[year].tasks[index].completed = !gameData.value[year].tasks[index].completed;
+                    saveData();
+                    if(gameData.value[year].tasks[index].completed) triggerConfetti();
+                };
+
+                const calculateYearProgress = (year) => {
+                    const tasks = gameData.value[year].tasks;
+                    const done = tasks.filter(t => t.completed).length;
+                    return Math.round((done / tasks.length) * 100);
+                };
+
+                const triggerConfetti = () => confetti({ particleCount: 150, spread: 60, origin: { y: 0.7 }, colors: ['#3b82f6', '#10b981', '#f59e0b'] });
+
+                const dailyCheckIn = () => {
+                    dailyCheckedIn.value = true;
+                    activeBuff.value = "專注力 +10%";
+                    triggerConfetti();
+                };
+
+                const copyPrompt = (text) => {
+                    navigator.clipboard.writeText(text).then(() => {
+                        alert("📋 指令已複製！請貼上至 ChatGPT/Claude 使用。");
+                        triggerConfetti();
+                    });
+                };
+
+                const askNexus = () => alert("Nexus: 「指揮官，我是您的 AI 顧問。建議您優先處理『九份子融資案』，這將是現金流的關鍵。」");
+
+                // --- PERSISTENCE ---
+                const saveData = () => localStorage.setItem('yi_cheng_final_v4', JSON.stringify(gameData.value));
+                const loadData = () => {
+                    const saved = localStorage.getItem('yi_cheng_final_v4');
+                    if(saved) {
+                        try {
+                            const parsed = JSON.parse(saved);
+                            Object.keys(parsed).forEach(y => { if(gameData.value[y]) gameData.value[y].tasks = parsed[y].tasks; });
+                        } catch(e) {}
+                    }
+                };
+                const exportData = () => {
+                    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(gameData.value));
+                    const node = document.createElement('a');
+                    node.href = dataStr;
+                    node.download = "yi_cheng_save.json";
+                    node.click();
+                };
+                const triggerImport = () => fileInput.value.click();
+                const importData = (e) => {
+                    const file = e.target.files[0];
+                    if(!file) return;
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        try { gameData.value = JSON.parse(e.target.result); saveData(); alert("匯入成功！"); } 
+                        catch(err) { alert("格式錯誤"); }
+                    };
+                    reader.readAsText(file);
+                };
+                const hardReset = () => { if(confirm("確定要重置？")) { localStorage.removeItem('yi_cheng_final_v4'); location.reload(); }};
+
+                // --- CHARTS (With Fix) ---
+                const renderCharts = () => {
+                    const revCtx = document.getElementById('revenueChart');
+                    const cashCtx = document.getElementById('cashflowChart');
+                    if(revCtx && cashCtx) {
+                        new Chart(revCtx, {
+                            type: 'line',
+                            data: {
+                                labels: ['26', '27', '28', '29', '30'],
+                                datasets: [{ label: '預估營收', data: [2500, 2800, 3200, 3800, 4500], borderColor: '#f59e0b', backgroundColor: 'rgba(245, 158, 11, 0.1)', fill: true }]
+                            },
+                            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+                        });
+                        new Chart(cashCtx, {
+                            type: 'bar',
+                            data: {
+                                labels: ['26', '27', '28', '29', '30'],
+                                datasets: [{ label: '月被動收入', data: [5, 12, 18, 24, 32], backgroundColor: '#10b981', borderRadius: 4 }]
+                            },
+                            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+                        });
+                    }
+                };
+
+                watch(currentTab, (newTab) => { if(newTab === 'dashboard') nextTick(renderCharts); });
+                onMounted(() => { loadData(); if(currentTab.value === 'dashboard') nextTick(renderCharts); });
+
+                return {
+                    currentTab, selectedYear, years, tabs, gameData, prompts,
+                    daysLeft, completionRate, circumference, dashOffset, playerLevel, playerTitle,
+                    activeBuff, dailyCheckedIn, fileInput,
+                    getTagStyle, toggleTask, calculateYearProgress, dailyCheckIn, copyPrompt, askNexus,
+                    exportData, triggerImport, importData, hardReset
+                };
             }
-
-            state.startTime = start;
-            state.endTime = end;
-
-            els.startTimeDisplay.textContent = formatTime(start);
-            els.endTimeDisplay.textContent = formatTime(end);
-            
-            const duration = end - start;
-            els.selectionDuration.textContent = formatTime(duration);
-
-            // Ringtone Advice Logic
-            if (duration > 40) {
-                els.adviceBadge.className = "inline-flex items-center px-2 py-1 rounded text-xs font-medium bg-red-100 text-red-700";
-                els.adviceBadge.textContent = "⚠️ 超過 30-40秒 (iOS 限制)";
-            } else if (duration < 5) {
-                els.adviceBadge.className = "inline-flex items-center px-2 py-1 rounded text-xs font-medium bg-yellow-100 text-yellow-700";
-                els.adviceBadge.textContent = "⚠️ 太短";
-            } else {
-                els.adviceBadge.className = "inline-flex items-center px-2 py-1 rounded text-xs font-medium bg-green-100 text-green-700";
-                els.adviceBadge.textContent = "✓ 長度完美";
-            }
-        }
-
-        els.startSlider.addEventListener('input', updateSelectionStats);
-        els.endSlider.addEventListener('input', updateSelectionStats);
-
-        // Playback Control
-        els.playBtn.addEventListener('click', () => {
-            if (state.isPlaying) {
-                stopAudio();
-            } else {
-                playAudio();
-            }
-        });
-
-        els.stopBtn.addEventListener('click', stopAudio);
-
-        function playAudio() {
-            if (!state.audioBuffer) return;
-            
-            // Create source
-            state.sourceNode = state.audioContext.createBufferSource();
-            state.sourceNode.buffer = state.audioBuffer;
-            state.sourceNode.connect(state.audioContext.destination);
-
-            // Calculate duration
-            const duration = state.endTime - state.startTime;
-            
-            // Start playing slice
-            state.sourceNode.start(0, state.startTime, duration);
-            
-            state.isPlaying = true;
-            els.playBtn.innerHTML = '<span class="text-lg">⏸</span>'; // Pause icon
-
-            state.sourceNode.onended = () => {
-                state.isPlaying = false;
-                els.playBtn.innerHTML = '<span class="text-xl">▶</span>';
-            };
-        }
-
-        function stopAudio() {
-            if (state.sourceNode) {
-                try {
-                    state.sourceNode.stop();
-                } catch(e) {} // Ignore if already stopped
-            }
-            state.isPlaying = false;
-            els.playBtn.innerHTML = '<span class="text-xl">▶</span>';
-        }
-
-        // Download Logic (WAV Encoder)
-        els.downloadBtn.addEventListener('click', () => {
-            if (!state.audioBuffer) return;
-            const slicedBuffer = sliceAudioBuffer(state.audioBuffer, state.startTime, state.endTime);
-            const wavBlob = bufferToWave(slicedBuffer, slicedBuffer.length);
-            const url = URL.createObjectURL(wavBlob);
-            const link = document.createElement('a');
-            link.href = url;
-            link.download = `ringtone_${Date.now()}.wav`;
-            link.click();
-        });
-
-        function sliceAudioBuffer(buffer, startSeconds, endSeconds) {
-            const rate = buffer.sampleRate;
-            const startOffset = Math.floor(startSeconds * rate);
-            const endOffset = Math.floor(endSeconds * rate);
-            const frameCount = endOffset - startOffset;
-            const newBuffer = state.audioContext.createBuffer(buffer.numberOfChannels, frameCount, rate);
-
-            for (let channel = 0; channel < buffer.numberOfChannels; channel++) {
-                const nowBuff = buffer.getChannelData(channel);
-                const newBuff = newBuffer.getChannelData(channel);
-                for (let i = 0; i < frameCount; i++) {
-                    newBuff[i] = nowBuff[i + startOffset];
-                }
-            }
-            return newBuffer;
-        }
-
-        // Helper: Convert AudioBuffer to WAV Blob
-        function bufferToWave(abuffer, len) {
-            let numOfChan = abuffer.numberOfChannels,
-                length = len * numOfChan * 2 + 44,
-                buffer = new ArrayBuffer(length),
-                view = new DataView(buffer),
-                channels = [], i, sample,
-                offset = 0,
-                pos = 0;
-
-            // write WAV header
-            setUint32(0x46464952);                         // "RIFF"
-            setUint32(length - 8);                         // file length - 8
-            setUint32(0x45564157);                         // "WAVE"
-
-            setUint32(0x20746d66);                         // "fmt " chunk
-            setUint32(16);                                 // length = 16
-            setUint16(1);                                  // PCM (uncompressed)
-            setUint16(numOfChan);
-            setUint32(abuffer.sampleRate);
-            setUint32(abuffer.sampleRate * 2 * numOfChan); // avg. bytes/sec
-            setUint16(numOfChan * 2);                      // block-align
-            setUint16(16);                                 // 16-bit (hardcoded in this example)
-
-            setUint32(0x61746164);                         // "data" - chunk
-            setUint32(length - pos - 4);                   // chunk length
-
-            // write interleaved data
-            for(i = 0; i < abuffer.numberOfChannels; i++)
-                channels.push(abuffer.getChannelData(i));
-
-            while(pos < length) {
-                for(i = 0; i < numOfChan; i++) {             // interleave channels
-                    sample = Math.max(-1, Math.min(1, channels[i][offset])); // clamp
-                    sample = (0.5 + sample < 0 ? sample * 32768 : sample * 32767)|0; // scale to 16-bit signed int
-                    view.setInt16(pos, sample, true);          // write 16-bit sample
-                    pos += 2;
-                }
-                offset++                                     // next source sample
-            }
-
-            return new Blob([buffer], {type: "audio/wav"});
-
-            function setUint16(data) { view.setUint16(pos, data, true); pos += 2; }
-            function setUint32(data) { view.setUint32(pos, data, true); pos += 4; }
-        }
-
-        function formatTime(seconds) {
-            const m = Math.floor(seconds / 60);
-            const s = Math.floor(seconds % 60);
-            const ms = Math.floor((seconds % 1) * 10);
-            return `${m}:${s < 10 ? '0' : ''}${s}.${ms}`;
-        }
+        }).mount('#app');
     </script>
-
-    <!-- Placeholder Comments Required by Prompt -->
-    <!-- Chosen Palette: Warm Neutrals (Stone) with Amber Accent. Creates a calm, creative studio vibe. -->
-    <!-- Application Structure Plan:
-        1. Header: Clear branding and nav.
-        2. Intro: Brief value prop.
-        3. Import Card (Data Ingestion): Distinct section for file upload/YT handling.
-        4. Editor Card (Analysis & Action): The core interface. Hidden until data is present. Includes:
-           - Visualizer (Chart.js) for intuitive data perception.
-           - Controls (Play/Stop/Sliders) for interaction.
-           - Stats Panel (Duration) for feedback.
-        5. Guide Section (Text): Instructions for the final step (OS specific).
-        Why: This linear flow guides the user from "Having a file" -> "Processing it" -> "Using it", reducing cognitive load.
-    -->
-    <!-- Visualization & Content Choices:
-        - Waveform: Used Chart.js Line chart. Goal: Visualize audio amplitude to find "drops" or choruses easily. Interaction: None on chart (too complex), but sliders below control the view context.
-        - Time Sliders: HTML Range inputs. Goal: Precise start/end selection. Interaction: Updates global state and stats immediately.
-        - Stats: Dynamic text. Goal: Instant feedback on ringtone length (crucial for iOS 30s limit).
-        - Logic: No SVG used. Canvas used via Chart.js.
-    -->
-    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
 </body>
 </html>
